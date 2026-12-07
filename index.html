@@ -672,13 +672,14 @@ footer p{font-size:11px;color:var(--gray);letter-spacing:.05em;}
             <label>想對我說的話</label>
             <textarea id="f_message" placeholder="你目前 LINE OA 的狀況、預計人數、或任何想先了解的問題..."></textarea>
           </div>
+          <p id="formError" role="alert" style="color:#b42318" hidden></p>
           <button type="submit" class="form-submit">
             送出預約
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </form>
-        <div class="form-success" id="formSuccess">
-          ✓ &nbsp; 預約已送出！我會在 24 小時內透過 LINE 或電話與你確認。
+        <div class="form-success" id="formSuccess" role="status" tabindex="-1">
+          ✓ &nbsp; 洽詢已送出，等候回覆。課程時間尚未確認。
         </div>
       </div>
     </div>
@@ -713,6 +714,11 @@ function selectType(val) {
 async function submitForm(e) {
   e.preventDefault();
   const btn = document.querySelector('.form-submit');
+  if (btn.disabled) return;
+  const error = document.getElementById('formError');
+  const buttonContent = btn.innerHTML;
+  error.hidden = true;
+  error.textContent = '';
   btn.textContent = '傳送中...';
   btn.disabled = true;
   const data = {
@@ -726,12 +732,23 @@ async function submitForm(e) {
     submitted_at: new Date().toLocaleString('zh-TW', {timeZone:'Asia/Taipei'})
   };
   try {
-    await fetch('https://hook.us2.make.com/mvxsm42rh3v2eloer3j646g97kxkci5h', {
+    const response = await fetch('https://hook.us2.make.com/mvxsm42rh3v2eloer3j646g97kxkci5h', {
       method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
     });
-  } catch(err) { console.warn(err); }
+    if (!response.ok) throw new Error('Submission failed: ' + response.status);
+  } catch (err) {
+    console.warn(err);
+    error.textContent = '暫時無法確認洽詢已送出。資料已保留，請稍後再試。';
+    error.hidden = false;
+    return;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = buttonContent;
+  }
   document.getElementById('contactForm').style.display = 'none';
-  document.getElementById('formSuccess').style.display = 'block';
+  const confirmation = document.getElementById('formSuccess');
+  confirmation.style.display = 'block';
+  confirmation.focus();
 }
 </script>
 </body>
